@@ -35,9 +35,9 @@ public class EmiPersistentData {
 			EmiSidebars.save(json);
 			json.add("recipe_defaults", BoM.saveAdded());
 			json.add("hidden_stacks", EmiHidden.save());
-			FileWriter writer = new FileWriter(FILE);
-			GSON.toJson(json, writer);
-			writer.close();
+			try (FileWriter writer = new FileWriter(FILE)) {
+				GSON.toJson(json, writer);
+			}
 			backupCurrentFileIfValid();
 		} catch (Exception e) {
 			EmiLog.error("Failed to write persistent data", e);
@@ -50,7 +50,10 @@ public class EmiPersistentData {
 		}
 		try {
 			boolean trimFavoritePages = false;
-			JsonObject json = GSON.fromJson(new FileReader(FILE), JsonObject.class);
+			JsonObject json;
+			try (FileReader reader = new FileReader(FILE)) {
+				json = GSON.fromJson(reader, JsonObject.class);
+			}
 			if (GsonHelper.isArrayNode(json, "favorites")) {
 				EmiFavorites.load(GsonHelper.getAsJsonArray(json, "favorites"));
 			}

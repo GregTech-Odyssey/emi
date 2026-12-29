@@ -168,12 +168,16 @@ public class EmiTags {
 		}
 	}
 	
-	public static void reload() {
-		EmiTagKey.reload();
+	public static void clear() {
 		TAGS.clear();
 		SORTED_TAGS.clear();
 		TAG_VALUES.clear();
 		CACHED_TAGS.clear();
+	}
+
+	public static void reload() {
+		EmiTagKey.reload();
+		clear();
 		for (Registry<?> registry : ADAPTERS_BY_REGISTRY.keySet()) {
 			reloadTags(registry);
 		}

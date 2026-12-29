@@ -36,7 +36,7 @@ public class EmiReloadManager {
 	private static volatile boolean clear = false, restart = false;
 	// 0 - empty, 1 - reloading, 2 - loaded, -1 - error
 	private static volatile int status = 0;
-	private static Thread thread;
+	private static volatile Thread thread;
 	public static volatile Component reloadStep = EmiPort.literal("");
 	public static volatile long reloadWorry = Long.MAX_VALUE;
 
@@ -86,10 +86,10 @@ public class EmiReloadManager {
 		synchronized (EmiReloadManager.class) {
 			step(EmiPort.literal("Starting Reload"));
 			status = 1;
+			clear = false;
 			if (thread != null && thread.isAlive()) {
 				restart = true;
 			} else {
-				clear = false;
 				thread = new Thread(new ReloadWorker());
 				thread.setDaemon(false);
 				thread.start();
@@ -108,7 +108,7 @@ public class EmiReloadManager {
 	}
 
 	public static boolean isLoaded() {
-		return status == 2 && (thread == null || !thread.isAlive());
+		return thread == null && status == 2;
 	}
 
 	public static int getStatus() {
@@ -123,11 +123,15 @@ public class EmiReloadManager {
 			outer:
 			do {
 				try {
-					if (!clear) {
+					boolean clearing;
+					synchronized (EmiReloadManager.class) {
+						clearing = clear;
+						restart = false;
+					}
+					if (!clearing) {
 						EmiLog.info("Starting EMI reload...");
 					}
 					long reloadStart = System.currentTimeMillis();
-					restart = false;
 					step(EmiPort.literal("Clearing data"));
 					EmiRecipes.clear();
 					EmiStackList.clear();
@@ -140,17 +144,21 @@ public class EmiReloadManager {
 					EmiTags.ADAPTERS_BY_CLASS.map().clear();
 					EmiTags.ADAPTERS_BY_REGISTRY.clear();
 					EmiScreenBase.clearScreenBoundsProviders();
-					if (clear) {
-						clear = false;
+					EmiSearch.clear();
+					if (clearing) {
+						EmiTags.clear();
+						BoM.defaultRecipes = new HashMap<>();
+						EmiComparisonDefaults.comparisons = new HashMap<>();
+						status = 0;
 						continue;
 					}
 					Minecraft client = Minecraft.getInstance();
 					if (client.level == null) {
 						EmiReloadLog.warn("World is null");
-						break;
+						continue;
 					} else if (client.level.getRecipeManager() == null) {
 						EmiReloadLog.warn("Recipe Manager is null");
-						break;
+						continue;
 					}
 					List<EmiPluginContainer> plugins = Lists.newArrayList();
 					plugins.addAll(EmiForgePlatform.getPlugins().stream()
@@ -240,8 +248,17 @@ public class EmiReloadManager {
 						restart = true;
 					}
 				}
-			} while (restart);
-			thread = null;
+			} while (restartOrFinish());
+		}
+
+		private boolean restartOrFinish() {
+			synchronized (EmiReloadManager.class) {
+				if (restart) {
+					return true;
+				}
+				thread = null;
+				return false;
+			}
 		}
 
 		private final static int entrypointPriority(EmiPluginContainer container) {

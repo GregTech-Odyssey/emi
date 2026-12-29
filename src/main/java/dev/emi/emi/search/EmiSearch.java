@@ -51,6 +51,22 @@ public class EmiSearch {
 	public static SuffixArray<SearchStack> names, tooltips, mods;
 	public static SuffixArray<EmiStack> aliases;
 
+	public static synchronized void clear() {
+		currentWorker = null;
+		searchThread = null;
+		compiledQuery = null;
+		stacks = List.of();
+		bakedStacks = Set.of();
+		names = tooltips = mods = emptyIndex();
+		aliases = emptyIndex();
+	}
+
+	private static <T> SuffixArray<T> emptyIndex() {
+		SuffixArray<T> index = new SuffixArray<>();
+		index.generate();
+		return index;
+	}
+
 	public static void bake() {
 		SuffixArray<SearchStack> names = new SuffixArray<>();
 		SuffixArray<SearchStack> tooltips = new SuffixArray<>();
@@ -261,7 +277,12 @@ public class EmiSearch {
 		public void run() {
 			try {
 				CompiledQuery compiled = new CompiledQuery(query);
-				compiledQuery = compiled;
+				synchronized (EmiSearch.class) {
+					if (this != currentWorker) {
+						return;
+					}
+					compiledQuery = compiled;
+				}
 				if (compiled.isEmpty()) {
 					apply(this, source);
 					return;

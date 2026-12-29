@@ -57,6 +57,7 @@ public class EmiStackList {
 		invalidators.clear();
 		registryAliases.clear();
 		stacks = List.of();
+		filteredStacks = List.of();
 		strictIndices.clear();
 		keyIndices.clear();
 	}
