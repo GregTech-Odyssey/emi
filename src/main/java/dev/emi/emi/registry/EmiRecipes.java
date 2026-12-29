@@ -296,12 +296,14 @@ public class EmiRecipes {
 		public void run() {
 			long startTime = System.currentTimeMillis();
 			Manager manager = new Manager(categories, workstations, recipes, true);
-			if (activeWorker == this) {
-				long endTime = System.currentTimeMillis();
-				EmiLog.info("Baked recipes after reload in " + (endTime - startTime) + "ms");
+			synchronized (EmiRecipes.class) {
+				if (activeWorker != this) {
+					return;
+				}
 				EmiRecipes.manager = manager;
+				activeWorker = null;
 			}
-			setWorker(null);
+			EmiLog.info("Baked recipes after reload in " + (System.currentTimeMillis() - startTime) + "ms");
 		}
 	}
 }

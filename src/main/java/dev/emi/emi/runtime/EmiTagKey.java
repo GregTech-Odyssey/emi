@@ -17,7 +17,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
 
-import com.google.common.collect.Maps;
+import com.google.common.collect.MapMaker;
 
 import dev.emi.emi.EmiPort;
 import dev.emi.emi.EmiUtil;
@@ -25,7 +25,7 @@ import dev.emi.emi.registry.EmiTags;
 
 // Wrapper around TagKeys
 public class EmiTagKey<T> {
-	public static final Map<TagKey<?>, EmiTagKey<?>> CACHE = Maps.newHashMap();
+	public static final Map<TagKey<?>, EmiTagKey<?>> CACHE = new MapMaker().weakValues().makeMap();
 	private final TagKey<T> raw;
 	private List<T> cached;
 	

@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.google.common.collect.MapMaker;
+
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.planner.PlannerText;
 import dev.emi.emi.planner.ProductionPlanner;
@@ -24,7 +26,7 @@ final class GtceuElectricBlastFurnaceRule implements PlannerMachineRule {
 	private static final String COIL = "gtceu_ebf_coil";
 	private static final int MV_TIER = 2;
 	private static final Map<EmiRecipe, Integer> RECIPE_TEMPERATURE_CACHE =
-		Collections.synchronizedMap(new IdentityHashMap<>());
+		new MapMaker().weakKeys().makeMap();
 
 	private GtceuElectricBlastFurnaceRule() {
 	}
